@@ -1,0 +1,81 @@
+import streamlit as st
+from openai import OpenAI
+import os
+
+# =========================================================
+# 1. SET YOUR API KEY (IMPORTANT)
+# =========================================================
+# Replace the text "your_api_key_here" with your actual key.
+os.environ["OPENAI_API_KEY"] = "your_api_key_here"
+
+# Initialize OpenAI LLM Client
+client = OpenAI()
+
+
+# =========================================================
+# 2. Loan Prediction Function using LLM
+# =========================================================
+def predict_loan_status(age, income, loan_amount, credit_score, existing_loans):
+    """
+    Sends loan details to the LLM and gets a prediction (Approved / Rejected)
+    """
+
+    prompt = f"""
+You are a Loan Eligibility AI.
+Based on the applicant's details, reply with ONLY:
+"Approved" or "Rejected"
+
+Applicant details:
+- Age: {age}
+- Monthly Income: {income}
+- Loan Amount Requested: {loan_amount}
+- Credit Score: {credit_score}
+- Existing Loans: {existing_loans}
+
+Rules:
+- Higher income + good credit score = Approve
+- High loan amount + low income = Reject
+- Many existing loans = Reject
+- Otherwise decide fairly.
+
+Reply with ONLY one word: Approved or Rejected.
+"""
+
+    response = client.responses.create(
+        model="gpt-4.1-mini",
+        input=prompt
+    )
+
+    # Extract the text reply
+    return response.output_text.strip()
+
+
+# =========================================================
+# 3. Streamlit UI
+# =========================================================
+st.set_page_config(page_title="Loan Prediction AI", layout="centered")
+
+st.title("🏦 Loan Prediction using AI")
+st.write("Enter user details and let the AI decide loan approval.")
+
+# User Inputs
+age = st.number_input("Age", min_value=18, max_value=100, value=30)
+income = st.number_input("Monthly Income (₹)", min_value=0.0, value=50000.0)
+loan_amount = st.number_input("Loan Amount Requested (₹)", min_value=0.0, value=200000.0)
+credit_score = st.number_input("Credit Score", min_value=300, max_value=900, value=700)
+existing_loans = st.number_input("Number of Existing Loans", min_value=0, max_value=10, value=1)
+
+# Predict Button
+if st.button("Predict Loan Approval"):
+    with st.spinner("AI analyzing loan application..."):
+        result = predict_loan_status(age, income, loan_amount, credit_score, existing_loans)
+
+    st.subheader("📌 Loan Decision")
+    if result.lower() == "approved":
+        st.success("🎉 Your Loan is **Approved**!")
+    else:
+        st.error("❌ Your Loan is **Rejected**.")
+
+# Footer
+st.write("---")
+st.caption("Demo Loan Prediction AI using OpenAI GPT LLM and Streamlit.")
